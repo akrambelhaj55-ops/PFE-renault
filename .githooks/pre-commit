@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Contrôle l'index Git, y compris les fichiers ajoutés avec -f."""
+import json
+import re
+import subprocess
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+for item in git("ls-files", "-sz").split(b"\0"):
+    if not item:
+        continue
+    meta, raw = item.split(b"\t", 1)
+    path = raw.decode()
+    if not re.fullmatch(r"README\.md|\.gitignore|\.githooks/pre-commit|scripts/\w+\.py|notebooks/\w+\.ipynb", path) or not meta.startswith(b"100"):
+        raise SystemExit(f"Fichier non autorisé : {path}")
+    source = git("show", ":" + path).decode()
+    if path.endswith(".ipynb"):
+        notebook = json.loads(source)
+        for cell in notebook["cells"]:
+            if cell.get("outputs") or cell.get("execution_count") is not None or cell.get("attachments"):
+                raise SystemExit(f"Effacer les sorties et pièces jointes : {path}")
+        if "widgets" in notebook.get("metadata", {}):
+            raise SystemExit(f"Effacer les widgets : {path}")
+        source = "\n".join("".join(c["source"]) for c in notebook["cells"])
+    if re.search(r"-----BE[G]IN .*PRIVATE KEY|[\w.+-]+@[\w.-]+\.\w+|(?:ghp_|github_pat_|AIza)[\w-]{20,}|(?i:password|mot_de_passe|sheet[s]?_id|drive_file_id)['\"]?\s*[:=]\s*['\"][^'\"]+", source):
+        raise SystemExit(f"Identifiant potentiel à vérifier : {path}")

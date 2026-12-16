@@ -1,0 +1,21 @@
+# Liste limitative des fichiers publiables
+/*
+!/.gitignore
+!/README.md
+!/scripts/
+/scripts/*
+!/scripts/*.py
+!/notebooks/
+/notebooks/*
+!/notebooks/*.ipynb
+!/.githooks/
+/.githooks/*
+!/.githooks/pre-commit
+!/.githooks/pre-push
+**/.ipynb_checkpoints/
+**/__pycache__/
+*.bak*
+*.save
+.env*
+*credentials*
+*secret*
